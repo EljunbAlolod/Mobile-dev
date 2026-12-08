@@ -12,4 +12,5 @@ urlpatterns = [
         name="api-docs",
     ),
     path("api/v1/", include("api.urls")),
+    path("console/", include("webconsole.urls")),
 ]

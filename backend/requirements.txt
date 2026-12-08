@@ -5,3 +5,5 @@ djangorestframework-simplejwt==5.5.1
 drf-spectacular==0.30.0
 psycopg[binary]==3.3.9
 python-dotenv==1.2.4
+waitress==3.0.2
+whitenoise==6.11.0

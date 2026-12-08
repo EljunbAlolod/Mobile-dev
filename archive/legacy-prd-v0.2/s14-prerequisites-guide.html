@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S14 Prerequisites Guide</title>
+  <style>
+    @page { size: A4; margin: 15mm 14mm 16mm; }
+    :root {
+      --ink: #18231f;
+      --muted: #53645d;
+      --green: #145f4a;
+      --green-light: #e8f3ee;
+      --gold: #b7791f;
+      --gold-light: #fff7e6;
+      --line: #cbd8d2;
+      --paper: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.2pt;
+      line-height: 1.42;
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 4mm; font-size: 25pt; line-height: 1.08; letter-spacing: -0.5px; }
+    h2 {
+      margin: 7mm 0 3mm;
+      padding-bottom: 1.5mm;
+      color: var(--green);
+      border-bottom: 1.5px solid var(--green);
+      font-size: 15pt;
+      break-after: avoid;
+    }
+    h3 { margin: 4mm 0 1.5mm; font-size: 11.5pt; break-after: avoid; }
+    p { margin-bottom: 2.6mm; }
+    ul, ol { margin: 1.5mm 0 3mm; padding-left: 6mm; }
+    li { margin: 1.2mm 0; }
+    code { font-family: Consolas, monospace; font-size: 8.8pt; }
+    pre {
+      margin: 2mm 0 4mm;
+      padding: 3mm;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      background: #f3f6f4;
+      border-left: 3px solid var(--green);
+      font: 8.5pt/1.42 Consolas, monospace;
+      break-inside: avoid;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9pt; }
+    th, td { padding: 2mm 2.2mm; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: #fff; background: var(--green); }
+    tr { break-inside: avoid; }
+    .hero {
+      margin: -15mm -14mm 8mm;
+      padding: 18mm 14mm 12mm;
+      color: #fff;
+      background: linear-gradient(130deg, #0d4435, #19755b);
+    }
+    .kicker { margin-bottom: 3mm; color: #d5eee4; font-size: 9pt; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+    .subtitle { max-width: 150mm; margin: 0; color: #edf8f4; font-size: 12pt; }
+    .status {
+      margin: 0 0 6mm;
+      padding: 4mm;
+      background: var(--gold-light);
+      border: 1px solid #e8cc98;
+      border-left: 5px solid var(--gold);
+      break-inside: avoid;
+    }
+    .status strong { color: #7c4e09; }
+    .step {
+      position: relative;
+      margin: 3mm 0;
+      padding: 3.5mm 4mm 3.5mm 13mm;
+      background: var(--green-light);
+      border: 1px solid #bcd8cc;
+      border-radius: 3mm;
+      break-inside: avoid;
+    }
+    .step-number {
+      position: absolute;
+      top: 3.2mm;
+      left: 3.5mm;
+      width: 7mm;
+      height: 7mm;
+      color: #fff;
+      background: var(--green);
+      border-radius: 50%;
+      font-weight: 700;
+      line-height: 7mm;
+      text-align: center;
+    }
+    .step h3 { margin-top: 0; color: var(--green); }
+    .checklist { list-style: none; padding-left: 0; }
+    .checklist li { padding-left: 6mm; position: relative; }
+    .checklist li::before { content: "☐"; position: absolute; left: 0; font-size: 12pt; line-height: 1; }
+    .stop { color: #8b2d22; font-weight: 700; }
+    .ready { padding: 4mm; background: #edf7f0; border: 1.5px solid #78a98e; break-inside: avoid; }
+    .footer-note { margin-top: 6mm; color: var(--muted); font-size: 8.5pt; }
+    .page-break { break-before: page; }
+    a { color: var(--green); }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="kicker">Student Document Request System</div>
+    <h1>What Is Needed Before S14?</h1>
+    <p class="subtitle">A practical staging deployment and signed Android APK guide for the final two-run demonstration.</p>
+  </header>
+
+  <div class="status">
+    <strong>Current status:</strong> the application, automated tests, documentation, and release-build safeguards are ready. S14 cannot start until there is a real HTTPS staging backend and a signed APK connected to it.
+  </div>
+
+  <h2>Start Here</h2>
+  <div class="step">
+    <span class="step-number">1</span>
+    <h3>Obtain school approval and choose a staging host</h3>
+    <p>The host must support Django, PostgreSQL, a persistent private file volume, and a trusted HTTPS certificate. Record who owns the deployment and who may access it. Use fake demo data only.</p>
+    <p><strong>Output:</strong> an approved host and a URL such as <code>https://records-demo.example.edu</code>.</p>
+  </div>
+  <div class="step">
+    <span class="step-number">2</span>
+    <h3>Choose the Android signing-key custodian</h3>
+    <p>Designate one person or school account to create, back up, and protect the release keystore. Losing this key prevents future APK updates under the same app identity.</p>
+    <p><strong>Output:</strong> a protected keystore outside Git and its passwords in an approved secret store.</p>
+  </div>
+  <div class="step">
+    <span class="step-number">3</span>
+    <h3>Confirm the demo participants and schedule</h3>
+    <p>Prepare one student tester, one Records tester, a physical Android phone, and a laptop for the web console. Reserve time for one deployment check followed by two complete S14 runs.</p>
+  </div>
+
+  <h2>Staging Host Requirements</h2>
+  <table>
+    <thead><tr><th>Requirement</th><th>What must be provided</th></tr></thead>
+    <tbody>
+      <tr><td>HTTPS</td><td>A public or school-network URL with a certificate trusted by the Android phone; HTTP must redirect to HTTPS.</td></tr>
+      <tr><td>Application runtime</td><td>Supported Python and Django environment using a production WSGI/ASGI server. Do not use Django <code>runserver</code>.</td></tr>
+      <tr><td>PostgreSQL</td><td>A dedicated database and restricted application login, with backup and restore procedures.</td></tr>
+      <tr><td>Private attachments</td><td>A persistent volume that is not publicly served. Files must survive app restarts and deployments.</td></tr>
+      <tr><td>Static files</td><td>Collected CSS, JavaScript, and images served at <code>/static/</code>, separately from private attachments.</td></tr>
+      <tr><td>Upload capacity</td><td>Proxy and server limits large enough for five accepted files totaling 25 MB plus multipart overhead.</td></tr>
+      <tr><td>Secrets</td><td>Host secret manager or protected environment variables. Never upload <code>.env</code>, keys, tokens, or real student records to Git.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Backend Deployment Checklist</h2>
+  <h3>Required environment configuration</h3>
+  <table>
+    <thead><tr><th>Setting</th><th>Required value</th></tr></thead>
+    <tbody>
+      <tr><td><code>DJANGO_SETTINGS_MODULE</code></td><td><code>config.production</code></td></tr>
+      <tr><td><code>DJANGO_SECRET_KEY</code></td><td>A unique random value of at least 50 characters</td></tr>
+      <tr><td><code>DJANGO_DEBUG</code></td><td><code>false</code></td></tr>
+      <tr><td><code>DJANGO_ALLOWED_HOSTS</code></td><td>Only the exact staging hostname or hostnames</td></tr>
+      <tr><td><code>PRIVATE_MEDIA_ROOT</code></td><td>Absolute path to the mounted private persistent volume</td></tr>
+      <tr><td>Database variables</td><td>Staging PostgreSQL host, port, name, user, password, and appropriate SSL mode</td></tr>
+      <tr><td><code>DJANGO_TRUST_HTTPS_PROXY</code></td><td><code>true</code> only if a trusted proxy overwrites <code>X-Forwarded-Proto</code> and Django cannot be reached publicly around it</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Run on the staging host</h3>
+  <pre>python -m pip install -r backend/requirements.txt
+python backend/manage.py migrate --noinput
+python backend/manage.py collectstatic --noinput
+python backend/manage.py check --deploy
+python backend/manage.py createsuperuser</pre>
+  <p>Start <code>config.wsgi:application</code> with <code>backend/</code> on the import path. Then load fake catalog and account data suitable for the demonstration.</p>
+
+  <h3>Verify before building the APK</h3>
+  <ul class="checklist">
+    <li>The phone opens <code>https://YOUR-HOST/api/docs/</code> without a certificate warning.</li>
+    <li>The laptop opens <code>/console/</code> and <code>/admin/</code> over HTTPS.</li>
+    <li>PostgreSQL migrations are complete and a backup can be restored.</li>
+    <li>A valid upload remains available after restarting or redeploying the application.</li>
+    <li>A student cannot download another student's private attachment.</li>
+    <li>Logs do not retain passwords, tokens, cookies, attachment contents, or sensitive query strings.</li>
+  </ul>
+
+  <h2>Build the Signed Android APK</h2>
+  <p>Set the following only in the secure build environment: <code>ANDROID_KEYSTORE_PATH</code>, <code>ANDROID_KEYSTORE_PASSWORD</code>, <code>ANDROID_KEY_ALIAS</code>, and <code>ANDROID_KEY_PASSWORD</code>.</p>
+  <pre>cd mobile
+flutter pub get
+flutter build apk --release \
+  --dart-define=API_BASE_URL=https://YOUR-HOST/api/v1/</pre>
+  <p>Verify the resulting <code>build/app/outputs/flutter-apk/app-release.apk</code> with <code>apksigner verify --verbose</code>. Record its SHA-256 digest, app version, signing identity reference, endpoint, build date, and storage location.</p>
+  <p class="stop">Do not distribute a debug APK as the final release. Do not commit the keystore or passwords.</p>
+
+  <h2>Gate Check Before S14</h2>
+  <ul class="checklist">
+    <li>Install the signed APK on the physical Android phone.</li>
+    <li>Turn off USB reverse forwarding; the phone must reach the staging URL normally.</li>
+    <li>Sign in with a fake student account and browse the document catalog.</li>
+    <li>Submit a request with an attachment and open the request details.</li>
+    <li>Use the browser console to claim the request and update its status.</li>
+    <li>Refresh Android and confirm the new status and notification appear.</li>
+    <li>Confirm the dashboard and reports load from staging.</li>
+    <li>Confirm another student receives no access to the request.</li>
+  </ul>
+
+  <div class="ready">
+    <strong>S14 is ready to begin when every gate check passes.</strong> Run the complete demonstration twice using separate fake data. Record the date, backend revision, app version, device, expected and actual results, and any deviation for each run.
+  </div>
+
+  <h2>Information to Obtain Now</h2>
+  <table>
+    <tbody>
+      <tr><td><strong>Approved staging provider/host</strong></td><td>____________________________________________</td></tr>
+      <tr><td><strong>HTTPS staging hostname</strong></td><td>____________________________________________</td></tr>
+      <tr><td><strong>Deployment owner</strong></td><td>____________________________________________</td></tr>
+      <tr><td><strong>Signing-key custodian</strong></td><td>____________________________________________</td></tr>
+      <tr><td><strong>Demo date and participants</strong></td><td>____________________________________________</td></tr>
+    </tbody>
+  </table>
+
+  <p class="footer-note">Project-specific detail is available in <code>docs/deployment.md</code> and <code>docs/test-results/s13-packaging.md</code>. This guide intentionally uses no real credentials or student information.</p>
+</body>
+</html>

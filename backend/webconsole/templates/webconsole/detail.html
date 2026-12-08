@@ -1,0 +1,63 @@
+{% extends 'webconsole/base.html' %}
+{% block title %}{{ item.request_number }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'webconsole:queue' %}">Back to queue</a></p>
+<h1>{{ item.request_number }}</h1>
+<p class="lead">{{ item.get_status_display }}</p>
+{% if actions or can_assign %}
+  <div class="d-flex flex-wrap gap-2 mb-4" aria-label="Available actions">
+    {% for slug, label in actions %}<a class="btn btn-primary" href="{% url 'webconsole:action' item.pk slug %}">{{ label }}</a>{% endfor %}
+    {% if can_assign %}<a class="btn btn-outline-primary" href="{% url 'webconsole:assignment' item.pk %}">Assign</a>{% endif %}
+  </div>
+{% endif %}
+<div class="row g-3">
+  <section class="col-lg-7"><div class="card card-body">
+    <h2 class="h4">Request information</h2>
+    <dl>
+      <dt>Student</dt><dd>{{ item.student.get_full_name|default:item.student.username }}{% if item.student.get_full_name %} ({{ item.student.username }}){% endif %}</dd>
+      <dt>Document</dt><dd>{{ item.document_type.name }} ({{ item.document_type.code }})</dd>
+      <dt>Copies</dt><dd>{{ item.copies }}</dd>
+      <dt>Purpose</dt><dd>{{ item.purpose|linebreaksbr }}</dd>
+      <dt>Assignee</dt><dd>{% if item.assigned_to %}{{ item.assigned_to.get_full_name|default:item.assigned_to.username }}{% else %}Unassigned{% endif %}</dd>
+      <dt>Submitted (Manila)</dt><dd>{{ item.submitted_at|date:'Y-m-d H:i' }}</dd>
+      {% if item.release_instructions %}<dt>Release instructions</dt><dd>{{ item.release_instructions|linebreaksbr }}</dd>{% endif %}
+    </dl>
+    {% if item.release_record %}
+      {% with release=item.release_record %}
+        <h2 class="h4">Release record</h2>
+        <dl class="mb-0">
+          <dt>Released (Manila)</dt><dd>{{ release.released_at|date:'Y-m-d H:i' }}</dd>
+          <dt>Released by</dt><dd>{{ release.released_by.get_full_name|default:release.released_by.username }}</dd>
+           <dt>Delivery method</dt><dd>{{ release.delivery_method }}</dd>
+           <dt>Recipient</dt><dd>{{ release.recipient_name }}</dd>
+        </dl>
+      {% endwith %}
+    {% endif %}
+  </div></section>
+  <section class="col-lg-5"><div class="card card-body">
+    <h2 class="h4">Attachments</h2>
+    <ul class="mb-0">
+      {% for attachment in item.attachments.all %}
+        <li><a href="{% url 'webconsole:attachment' item.pk attachment.pk %}">{{ attachment.original_name }}</a> ({{ attachment.size|filesizeformat }}){% if attachment.requirement %}<br>{{ attachment.requirement.label }}{% endif %}</li>
+      {% empty %}
+        <li>No attachments.</li>
+      {% endfor %}
+    </ul>
+  </div></section>
+</div>
+<section class="mt-4">
+  <h2 class="h4">Timeline</h2>
+  <ol class="list-group list-group-numbered">
+    {% for event in item.events.all %}
+      <li class="list-group-item">
+        <strong>{{ event.get_event_type_display }}</strong>
+        {% if event.from_status and event.from_status != event.to_status %} · {{ event.get_from_status_display }} → {{ event.get_to_status_display }}{% elif event.to_status %} · {{ event.get_to_status_display }}{% endif %}
+        <div>{{ event.created_at|date:'Y-m-d H:i' }} (Manila) · {% if event.actor %}{{ event.actor.get_full_name|default:event.actor.username }}{% else %}System{% endif %}</div>
+        {% if event.note %}<div class="mt-1">{{ event.note|linebreaksbr }}</div>{% endif %}
+      </li>
+    {% empty %}
+      <li class="list-group-item">No timeline entries.</li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock %}

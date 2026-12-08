@@ -1,8 +1,19 @@
+import java.net.URI
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val signingEnvironment = listOf(
+    "ANDROID_KEYSTORE_PATH",
+    "ANDROID_KEYSTORE_PASSWORD",
+    "ANDROID_KEY_ALIAS",
+    "ANDROID_KEY_PASSWORD",
+).associateWith { providers.environmentVariable(it).orNull }
+val releaseKeystore = signingEnvironment["ANDROID_KEYSTORE_PATH"]?.let { file(it) }
 
 android {
     namespace = "edu.school.studentdocuments.student_document_ms"
@@ -29,11 +40,39 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = releaseKeystore
+            storePassword = signingEnvironment["ANDROID_KEYSTORE_PASSWORD"]
+            keyAlias = signingEnvironment["ANDROID_KEY_ALIAS"]
+            keyPassword = signingEnvironment["ANDROID_KEY_PASSWORD"]
+        }
+    }
+
     buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+        release { signingConfig = signingConfigs.getByName("release") }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        val missing = signingEnvironment.filterValues { it.isNullOrBlank() }.keys
+        if (missing.isNotEmpty()) {
+            throw GradleException("Release signing is missing: ${missing.joinToString()}.")
+        }
+        if (releaseKeystore?.isFile != true) {
+            throw GradleException("ANDROID_KEYSTORE_PATH must point to the release keystore file.")
+        }
+        val configuredUrls = providers.gradleProperty("dart-defines").orNull.orEmpty()
+            .split(',')
+            .mapNotNull { runCatching { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }.getOrNull() }
+            .filter { it.startsWith("API_BASE_URL=") }
+        val url = configuredUrls.singleOrNull()?.substringAfter('=')
+            ?.let { runCatching { URI(it) }.getOrNull() }
+        val validUrl = url != null && url.scheme in setOf("http", "https") && !url.host.isNullOrBlank() &&
+            url.rawUserInfo == null && url.rawQuery == null && url.rawFragment == null && url.rawPath == "/api/v1/"
+        if (!validUrl) {
+            throw GradleException("Release builds require --dart-define=API_BASE_URL=http(s)://YOUR-HOST/api/v1/.")
         }
     }
 }

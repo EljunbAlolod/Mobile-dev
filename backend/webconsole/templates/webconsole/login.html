@@ -1,0 +1,16 @@
+{% extends 'webconsole/base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="card mx-auto col-md-7 col-lg-5">
+  <div class="card-body p-4">
+    <h1 class="h3">Sign in</h1>
+    <p>For Records personnel and administrators.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include 'webconsole/form_fields.html' %}
+      <button class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

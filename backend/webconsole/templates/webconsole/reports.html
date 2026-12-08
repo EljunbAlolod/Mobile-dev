@@ -1,0 +1,48 @@
+{% extends 'webconsole/base.html' %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<p>Date ranges include both dates in Asia/Manila time. See the <a href="{% url 'webconsole:dashboard' %}">dashboard</a> for current queue counts.</p>
+<form class="card card-body mb-4" method="get">
+  <div class="row g-3">{% include 'webconsole/form_fields.html' with filter_grid=True %}</div>
+  <div class="mt-3"><button class="btn btn-primary" type="submit">Run reports</button></div>
+</form>
+{% if volume %}
+  <section class="mb-4">
+    <h2 class="h4">Submission volume</h2>
+    <p>{{ volume.total_count }} submitted in range.</p>
+    <div class="table-responsive"><table class="table table-striped">
+      <thead><tr><th scope="col">Period start</th><th scope="col">Document type</th><th scope="col">Requests</th></tr></thead>
+      <tbody>
+        {% for group in volume.groups %}
+          <tr><td>{{ group.period_start|date:'Y-m-d' }}</td><td>{{ group.document_type.name }}</td><td>{{ group.request_count }}</td></tr>
+        {% empty %}<tr><td colspan="3">No submissions in this range.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="mb-4">
+    <h2 class="h4">Release turnaround</h2>
+    <p>{{ turnaround.released_count }} released in range.</p>
+    <div class="table-responsive"><table class="table table-striped">
+       <thead><tr><th scope="col">Document type</th><th scope="col">Released</th><th scope="col">Average (hours)</th></tr></thead>
+      <tbody>
+        {% for group in turnaround.groups %}
+           <tr><td>{{ group.document_type.name }}</td><td>{{ group.request_count }}</td><td>{{ group.average_hours|floatformat:2 }}</td></tr>
+         {% empty %}<tr><td colspan="3">No releases in this range.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+   <section class="mb-4">
+     <h2 class="h4">Completions</h2>
+     <p>{{ completions.completed_count }} completed in range.</p>
+     <div class="table-responsive"><table class="table table-striped">
+       <thead><tr><th scope="col">Completion date</th><th scope="col">Document type</th><th scope="col">Completed</th></tr></thead>
+       <tbody>
+         {% for group in completions.groups %}
+           <tr><td>{{ group.completion_date|date:'Y-m-d' }}</td><td>{{ group.document_type.name }}</td><td>{{ group.completed_count }}</td></tr>
+         {% empty %}<tr><td colspan="3">No completions in this range.</td></tr>{% endfor %}
+       </tbody>
+     </table></div>
+   </section>
+{% endif %}
+{% endblock %}

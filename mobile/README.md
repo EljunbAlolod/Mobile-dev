@@ -14,4 +14,4 @@ For USB debugging against a backend bound to the development computer, forward t
 adb reverse tcp:8000 tcp:8000
 ```
 
-Release builds must use an HTTPS API address.
+Release builds accept a reachable HTTP or HTTPS address ending in `/api/v1/` and require the signing environment variables in [`../docs/deployment.md`](../docs/deployment.md).

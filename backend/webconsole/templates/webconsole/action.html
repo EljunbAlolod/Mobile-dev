@@ -1,0 +1,15 @@
+{% extends 'webconsole/base.html' %}
+{% block title %}{{ label }}{% endblock %}
+{% block content %}
+<h1>{{ label }}</h1>
+<p class="lead">{{ item.request_number }}</p>
+<form class="card card-body col-lg-7" method="post">
+  {% csrf_token %}
+  {% include 'webconsole/form_fields.html' %}
+  <div>
+    <button class="btn btn-primary" type="submit">{{ label }}</button>
+    {% if can_open_detail %}<a class="btn btn-outline-secondary" href="{% url 'webconsole:detail' item.pk %}">Cancel</a>
+    {% else %}<a class="btn btn-outline-secondary" href="{% url 'webconsole:queue' %}">Cancel</a>{% endif %}
+  </div>
+</form>
+{% endblock %}

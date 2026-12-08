@@ -1,0 +1,37 @@
+{% extends 'webconsole/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p>{{ total_count }} total · {{ pending_count }} pending</p>
+<dl class="row g-3">
+  {% for label, count in status_counts %}
+    <div class="col-sm-6 col-lg-4">
+      <div class="card card-body"><dt>{{ label }}</dt><dd class="fs-3 mb-0">{{ count }}</dd></div>
+    </div>
+  {% endfor %}
+  <div class="col-sm-6"><div class="card card-body">
+    <dt><a href="{% url 'webconsole:queue' %}?assigned=me">Assigned to me</a></dt>
+    <dd class="mb-0">{{ assigned_count }} (all statuses)</dd>
+  </div></div>
+  <div class="col-sm-6"><div class="card card-body">
+    <dt>Average turnaround (all releases)</dt>
+    <dd class="mb-0">{% if average_hours is not None %}{{ average_hours|floatformat:2 }} hours{% else %}No releases yet{% endif %}</dd>
+  </div></div>
+</dl>
+<h2 class="h4 mt-4">Oldest pending requests</h2>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead><tr><th scope="col">Request</th><th scope="col">Document</th><th scope="col">Status</th><th scope="col">Submitted (Manila)</th></tr></thead>
+    <tbody>
+      {% for item, can_open in oldest_pending %}
+        <tr>
+          <th scope="row">{% if can_open %}<a href="{% url 'webconsole:detail' item.pk %}">{{ item.request_number }}</a>{% else %}{{ item.request_number }}{% endif %}</th>
+          <td>{{ item.document_type.name }}</td><td>{{ item.get_status_display }}</td><td>{{ item.submitted_at|date:'Y-m-d H:i' }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">No pending requests.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

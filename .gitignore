@@ -9,6 +9,7 @@ htmlcov/
 # Django
 backend/.env
 backend/media/
+backend/private_media/
 backend/staticfiles/
 
 # Flutter and Android
@@ -18,6 +19,10 @@ mobile/.flutter-plugins-dependencies
 mobile/build/
 mobile/android/.gradle/
 mobile/android/local.properties
+*.jks
+*.keystore
+*.p12
+key.properties
 
 # Editors and operating systems
 .idea/

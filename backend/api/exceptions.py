@@ -1,5 +1,8 @@
 from rest_framework import status
+from rest_framework.response import Response
 from rest_framework.views import exception_handler
+
+from docrequests.exceptions import InvalidTransitionError
 
 
 ERROR_CODES = {
@@ -13,6 +16,18 @@ ERROR_CODES = {
 
 
 def api_exception_handler(exc, context):
+    if isinstance(exc, InvalidTransitionError):
+        return Response(
+            {
+                "error": {
+                    "code": "invalid_transition",
+                    "message": str(exc),
+                    "details": {},
+                }
+            },
+            status=status.HTTP_409_CONFLICT,
+        )
+
     response = exception_handler(exc, context)
     if response is None:
         return None
@@ -24,7 +39,6 @@ def api_exception_handler(exc, context):
     else:
         message = "The request could not be processed."
         details = original_data
-
     response.data = {
         "error": {
             "code": ERROR_CODES.get(response.status_code, "api_error"),

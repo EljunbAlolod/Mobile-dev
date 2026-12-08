@@ -1,0 +1,2858 @@
+openapi: 3.0.3
+info:
+  title: Student Document Management API
+  version: 1.0.0
+  description: API for student document requests, processing, and release tracking.
+paths:
+  /api/v1/auth/login/:
+    post:
+      operationId: v1_auth_login_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              StudentLogin:
+                value:
+                  username: 2026-0001
+                  password: account-password
+                summary: Student login
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              examples:
+                SuccessfulLogin:
+                  value:
+                    access: access-token
+                    refresh: refresh-token
+                    role: STUDENT
+                  summary: Successful login
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ValidationError:
+                  value:
+                    error:
+                      code: validation_error
+                      message: The request could not be processed.
+                      details:
+                        field:
+                        - This field is required.
+                  summary: Validation error
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+            examples:
+              Logout:
+                value:
+                  refresh: refresh-token
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ValidationError:
+                  value:
+                    error:
+                      code: validation_error
+                      message: The request could not be processed.
+                      details:
+                        field:
+                        - This field is required.
+                  summary: Validation error
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+  /api/v1/auth/refresh/:
+    post:
+      operationId: v1_auth_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+            examples:
+              RefreshToken:
+                value:
+                  refresh: refresh-token
+                summary: Refresh token
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefreshResponse'
+              examples:
+                RotatedTokens:
+                  value:
+                    access: new-access-token
+                    refresh: new-refresh-token
+                  summary: Rotated tokens
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ValidationError:
+                  value:
+                    error:
+                      code: validation_error
+                      message: The request could not be processed.
+                      details:
+                        field:
+                        - This field is required.
+                  summary: Validation error
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+  /api/v1/document-types/:
+    get:
+      operationId: v1_document_types_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDocumentTypeList'
+              examples:
+                ActiveDocumentTypes:
+                  value:
+                    count: 123
+                    next: http://api.example.org/accounts/?page=4
+                    previous: http://api.example.org/accounts/?page=2
+                    results:
+                    - id: 1
+                      code: COE
+                      name: Certificate of Enrollment
+                      description: Official confirmation of current enrollment.
+                      guidelines: Requirements are placeholders pending Records Office
+                        confirmation.
+                      max_copies: 5
+                      default_release_instructions: Claim instructions will be confirmed
+                        by the Records Office.
+                      requirements:
+                      - id: 1
+                        label: Valid school ID
+                        description: Placeholder requirement pending confirmation.
+                        requires_upload: true
+                        sort_order: 1
+                  summary: Active document types
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                InvalidPage:
+                  value:
+                    error:
+                      code: not_found
+                      message: Invalid page.
+                      details: {}
+                  summary: Invalid page
+          description: ''
+  /api/v1/document-types/{id}/:
+    get:
+      operationId: v1_document_types_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Catalog
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentType'
+              examples:
+                DocumentType:
+                  value:
+                    id: 1
+                    code: COE
+                    name: Certificate of Enrollment
+                    description: Official confirmation of current enrollment.
+                    guidelines: Requirements are placeholders pending Records Office
+                      confirmation.
+                    max_copies: 5
+                    default_release_instructions: Claim instructions will be confirmed
+                      by the Records Office.
+                    requirements:
+                    - id: 1
+                      label: Valid school ID
+                      description: Placeholder requirement pending confirmation.
+                      requires_upload: true
+                      sort_order: 1
+                  summary: Document type
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NotFound:
+                  value:
+                    error:
+                      code: not_found
+                      message: No DocumentType matches the given query.
+                      details: {}
+                  summary: Not found
+          description: ''
+  /api/v1/me/:
+    get:
+      operationId: v1_me_retrieve
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+              examples:
+                StudentProfile:
+                  value:
+                    id: 1
+                    username: 2026-0001
+                    first_name: Test
+                    last_name: Student
+                    email: student@example.test
+                    role: STUDENT
+                    student_profile:
+                      student_number: 2026-0001
+                      program: BS Information Technology
+                      year_level: '4'
+                      contact_number: 09170000000
+                  summary: Student profile
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: v1_notifications_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: unread
+        schema:
+          enum:
+          - 'true'
+          type: string
+          minLength: 1
+        description: '* `true` - true'
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+              examples:
+                NotificationInbox:
+                  value:
+                    count: 123
+                    next: http://api.example.org/accounts/?page=4
+                    previous: http://api.example.org/accounts/?page=2
+                    results:
+                    - count: 1
+                      next: null
+                      previous: null
+                      unread_count: 1
+                      results:
+                      - id: 42
+                        request: 17
+                        kind: STATUS_CHANGED
+                        title: Request Ready for Release
+                        body: Request DR-2026-000017 is now Ready for Release. Claim
+                          at the Records Office.
+                        created_at: '2026-11-22T10:00:00+08:00'
+                        read_at: null
+                    unread_count: 3
+                  summary: Notification inbox
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/{id}/read/:
+    post:
+      operationId: v1_notifications_read_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+              examples:
+                ReadNotification:
+                  value:
+                    id: 42
+                    request: 17
+                    kind: STATUS_CHANGED
+                    title: Request Ready for Release
+                    body: Request DR-2026-000017 is now Ready for Release. Claim at
+                      the Records Office.
+                    created_at: '2026-11-22T10:00:00+08:00'
+                    read_at: '2026-11-22T10:05:00+08:00'
+                  summary: Read notification
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: v1_notifications_read_all_create
+      tags:
+      - Notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reports/completions/:
+    get:
+      operationId: v1_reports_completions_retrieve
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - Reports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompletionReport'
+              examples:
+                CompletionsByDateAndDocumentType:
+                  value:
+                    from: '2026-11-01'
+                    to: '2026-11-30'
+                    completed_count: 3
+                    groups:
+                    - completion_date: '2026-11-10'
+                      document_type:
+                        id: 1
+                        code: COE
+                        name: Certificate of Enrollment
+                      completed_count: 3
+                  summary: Completions by date and document type
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reports/queue/:
+    get:
+      operationId: v1_reports_queue_retrieve
+      tags:
+      - Reports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueueReport'
+              examples:
+                CurrentRequestQueue:
+                  value:
+                    total_count: 11
+                    pending_count: 4
+                    status_counts:
+                      SUBMITTED: 1
+                      UNDER_VERIFICATION: 1
+                      FOR_PROCESSING: 1
+                      READY_FOR_RELEASE: 1
+                      RELEASED: 5
+                      REJECTED: 2
+                  summary: Current request queue
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reports/turnaround/:
+    get:
+      operationId: v1_reports_turnaround_retrieve
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - Reports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnaroundReport'
+              examples:
+                TurnaroundByDocumentType:
+                  value:
+                    from: '2026-11-01'
+                    to: '2026-11-30'
+                    unit: hours
+                    released_count: 3
+                    groups:
+                    - document_type:
+                        id: 1
+                        code: COE
+                        name: Certificate of Enrollment
+                      request_count: 3
+                      average_hours: 40.0
+                  summary: Turnaround by document type
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/reports/volume/:
+    get:
+      operationId: v1_reports_volume_retrieve
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: group_by
+        schema:
+          enum:
+          - day
+          - week
+          - month
+          type: string
+          minLength: 1
+        description: |-
+          * `day` - day
+          * `week` - week
+          * `month` - month
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - Reports
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeReport'
+              examples:
+                MonthlyRequestVolume:
+                  value:
+                    from: '2026-11-01'
+                    to: '2026-11-30'
+                    group_by: month
+                    total_count: 8
+                    groups:
+                    - period_start: '2026-11-01'
+                      document_type:
+                        id: 1
+                        code: COE
+                        name: Certificate of Enrollment
+                      request_count: 4
+                  summary: Monthly request volume
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/requests/:
+    get:
+      operationId: v1_requests_list
+      parameters:
+      - in: query
+        name: document_type
+        schema:
+          type: integer
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - FOR_PROCESSING
+          - READY_FOR_RELEASE
+          - REJECTED
+          - RELEASED
+          - SUBMITTED
+          - UNDER_VERIFICATION
+        description: |-
+          * `SUBMITTED` - Submitted
+          * `UNDER_VERIFICATION` - Under Verification
+          * `FOR_PROCESSING` - For Processing
+          * `READY_FOR_RELEASE` - Ready for Release
+          * `RELEASED` - Released
+          * `REJECTED` - Rejected
+      tags:
+      - Student requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDocumentRequestListList'
+              examples:
+                StudentRequests:
+                  value:
+                    count: 123
+                    next: http://api.example.org/accounts/?page=4
+                    previous: http://api.example.org/accounts/?page=2
+                    results:
+                    - id: 1
+                      request_number: DR-2026-000001
+                      document_type:
+                        id: 1
+                        code: COG
+                        name: Certificate of Grades
+                      copies: 1
+                      purpose: Scholarship application
+                      status: SUBMITTED
+                      submitted_at: '2026-11-21T16:00:00+08:00'
+                  summary: Student requests
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                InvalidFilter:
+                  value:
+                    error:
+                      code: validation_error
+                      message: The request could not be processed.
+                      details:
+                        status:
+                        - Select a valid choice.
+                  summary: Invalid filter
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Forbidden:
+                  value:
+                    error:
+                      code: forbidden
+                      message: Student access is required.
+                      details: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+    post:
+      operationId: v1_requests_create
+      tags:
+      - Student requests
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentRequestCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentRequestDetail'
+              examples:
+                CreatedRequest:
+                  value:
+                    id: 1
+                    request_number: DR-2026-000001
+                    document_type:
+                      id: 1
+                      code: COG
+                      name: Certificate of Grades
+                    copies: 1
+                    purpose: Scholarship application
+                    status: SUBMITTED
+                    submitted_at: '2026-11-21T16:00:00+08:00'
+                    release_instructions: ''
+                    attachments:
+                    - id: 1
+                      requirement: 1
+                      original_name: school-id.pdf
+                      content_type: application/pdf
+                      size: 104857
+                      uploaded_at: '2026-11-21T16:00:00+08:00'
+                    release_record: null
+                    timeline:
+                    - id: 1
+                      event_type: CREATED
+                      from_status: ''
+                      to_status: SUBMITTED
+                      actor: Records Office
+                      note: ''
+                      created_at: '2026-11-21T16:00:00+08:00'
+                  summary: Created request
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                ValidationError:
+                  value:
+                    error:
+                      code: validation_error
+                      message: The request could not be processed.
+                      details:
+                        copies:
+                        - Copies must be between 1 and 5.
+                  summary: Validation error
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Forbidden:
+                  value:
+                    error:
+                      code: forbidden
+                      message: Student access is required.
+                      details: {}
+          description: ''
+  /api/v1/requests/{id}/:
+    get:
+      operationId: v1_requests_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Student requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentRequestDetail'
+              examples:
+                RequestDetail:
+                  value:
+                    id: 1
+                    request_number: DR-2026-000001
+                    document_type:
+                      id: 1
+                      code: COG
+                      name: Certificate of Grades
+                    copies: 1
+                    purpose: Scholarship application
+                    status: SUBMITTED
+                    submitted_at: '2026-11-21T16:00:00+08:00'
+                    release_instructions: ''
+                    attachments: []
+                    release_record: null
+                    timeline: []
+                  summary: Request detail
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Unauthenticated:
+                  value:
+                    error:
+                      code: unauthenticated
+                      message: Authentication credentials were not provided.
+                      details: {}
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                Forbidden:
+                  value:
+                    error:
+                      code: forbidden
+                      message: Student access is required.
+                      details: {}
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NotFound:
+                  value:
+                    error:
+                      code: not_found
+                      message: No DocumentRequest matches the given query.
+                      details: {}
+                  summary: Not found
+          description: ''
+  /api/v1/requests/{id}/attachments/{attachment_id}/download/:
+    get:
+      operationId: v1_requests_attachments_download_retrieve
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Request attachments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: Private PDF attachment download.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/staff/requests/:
+    get:
+      operationId: v1_staff_requests_list
+      parameters:
+      - in: query
+        name: assigned
+        schema:
+          enum:
+          - me
+          - unassigned
+          type: string
+          minLength: 1
+        description: |-
+          * `me` - me
+          * `unassigned` - unassigned
+      - in: query
+        name: document_type
+        schema:
+          type: integer
+          minimum: 1
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 150
+      - in: query
+        name: status
+        schema:
+          enum:
+          - SUBMITTED
+          - UNDER_VERIFICATION
+          - FOR_PROCESSING
+          - READY_FOR_RELEASE
+          - RELEASED
+          - REJECTED
+          type: string
+          minLength: 1
+        description: |-
+          * `SUBMITTED` - Submitted
+          * `UNDER_VERIFICATION` - Under Verification
+          * `FOR_PROCESSING` - For Processing
+          * `READY_FOR_RELEASE` - Ready for Release
+          * `RELEASED` - Released
+          * `REJECTED` - Rejected
+      - in: query
+        name: submitted_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: submitted_to
+        schema:
+          type: string
+          format: date
+      tags:
+      - Staff requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStaffRequestListList'
+              examples:
+                StaffRequestQueue:
+                  value:
+                    count: 123
+                    next: http://api.example.org/accounts/?page=4
+                    previous: http://api.example.org/accounts/?page=2
+                    results:
+                    - count: 1
+                      next: null
+                      previous: null
+                      results:
+                      - id: 1
+                        request_number: DR-2026-000001
+                        student:
+                          id: 2
+                          student_number: 2026-0001
+                          first_name: Test
+                          last_name: Student
+                        document_type:
+                          id: 1
+                          code: COE
+                          name: Certificate of Enrollment
+                        copies: 1
+                        status: SUBMITTED
+                        assigned_to: null
+                        submitted_at: '2026-11-21T16:00:00+08:00'
+                  summary: Staff request queue
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/staff/requests/{id}/:
+    get:
+      operationId: v1_staff_requests_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Staff requests
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffRequestDetail'
+              examples:
+                AssignedRequestDetail:
+                  value:
+                    id: 1
+                    request_number: DR-2026-000001
+                    status: UNDER_VERIFICATION
+                    attachments: []
+                    release_record: null
+                    timeline: []
+                  summary: Assigned request detail
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/staff/requests/{id}/assign/:
+    post:
+      operationId: v1_staff_requests_assign_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Staff assignment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequestRequest'
+            examples:
+              AssignRequest:
+                value:
+                  assignee_id: 12
+                summary: Assign request
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssignRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssignRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffRequestDetail'
+              examples:
+                AssignedRequest:
+                  value:
+                    id: 1
+                    request_number: DR-2026-000001
+                    status: SUBMITTED
+                    assigned_to:
+                      id: 12
+                      username: records.user
+                      first_name: Records
+                      last_name: Officer
+                    attachments: []
+                    release_record: null
+                    timeline: []
+                  summary: Assigned request
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/staff/requests/{id}/confirm-complete/:
+    post:
+      operationId: v1_staff_requests_confirm_complete_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Staff workflow
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmCompleteRequest'
+            examples:
+              ConfirmComplete:
+                value:
+                  completeness_confirmed: true
+                  note: Requirements complete.
+                summary: Confirm complete
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmCompleteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmCompleteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                InvalidTransition:
+                  value:
+                    error:
+                      code: invalid_transition
+                      message: Cannot transition from SUBMITTED to FOR_PROCESSING.
+                      details: {}
+                  summary: Invalid transition
+          description: ''
+  /api/v1/staff/requests/{id}/mark-ready/:
+    post:
+      operationId: v1_staff_requests_mark_ready_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Staff workflow
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkReadyRequest'
+            examples:
+              MarkReady:
+                value:
+                  release_instructions: Claim at the Records Office counter.
+                summary: Mark ready
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MarkReadyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MarkReadyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                InvalidTransition:
+                  value:
+                    error:
+                      code: invalid_transition
+                      message: Cannot transition from SUBMITTED to FOR_PROCESSING.
+                      details: {}
+                  summary: Invalid transition
+          description: ''
+  /api/v1/staff/requests/{id}/reject/:
+    post:
+      operationId: v1_staff_requests_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Staff workflow
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                InvalidTransition:
+                  value:
+                    error:
+                      code: invalid_transition
+                      message: Cannot transition from SUBMITTED to FOR_PROCESSING.
+                      details: {}
+                  summary: Invalid transition
+          description: ''
+  /api/v1/staff/requests/{id}/release/:
+    post:
+      operationId: v1_staff_requests_release_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Staff workflow
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseRequestRequest'
+            examples:
+              RecordRelease:
+                value:
+                  recipient_name: Test Student
+                  delivery_method: Records Office pickup
+                summary: Record release
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReleaseRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReleaseRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResult'
+              examples:
+                ReleasedRequest:
+                  value:
+                    id: 1
+                    request_number: DR-2026-000001
+                    status: RELEASED
+                    assigned_to:
+                      id: 12
+                      username: records.user
+                      first_name: Records
+                      last_name: Officer
+                    verification_started_at: '2026-11-21T14:00:00+08:00'
+                    verification_completed_at: '2026-11-21T14:30:00+08:00'
+                    ready_at: '2026-11-21T15:30:00+08:00'
+                    released_at: '2026-11-21T16:00:00+08:00'
+                    release_instructions: Claim at the Records Office.
+                    release_record:
+                      released_at: '2026-11-21T16:00:00+08:00'
+                      recipient_name: Test Student
+                      delivery_method: Records Office pickup
+                      released_by:
+                        id: 12
+                        username: records.user
+                        first_name: Records
+                        last_name: Officer
+                    timeline: []
+                  summary: Released request
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                InvalidReleaseTransition:
+                  value:
+                    error:
+                      code: invalid_transition
+                      message: Cannot transition from SUBMITTED to RELEASED.
+                      details: {}
+                  summary: Invalid release transition
+          description: ''
+  /api/v1/staff/requests/{id}/start-verification/:
+    post:
+      operationId: v1_staff_requests_start_verification_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Staff workflow
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartVerificationRequest'
+            examples:
+              StartVerification:
+                value:
+                  note: Review started.
+                summary: Start verification
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StartVerificationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StartVerificationRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                InvalidTransition:
+                  value:
+                    error:
+                      code: invalid_transition
+                      message: Cannot transition from SUBMITTED to FOR_PROCESSING.
+                      details: {}
+                  summary: Invalid transition
+          description: ''
+components:
+  schemas:
+    AssignRequestRequest:
+      type: object
+      properties:
+        assignee_id:
+          type: integer
+      required:
+      - assignee_id
+    Assignee:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+      required:
+      - first_name
+      - id
+      - last_name
+      - username
+    CompletionGroup:
+      type: object
+      properties:
+        completion_date:
+          type: string
+          format: date
+        document_type:
+          $ref: '#/components/schemas/ReportDocumentType'
+        completed_count:
+          type: integer
+          minimum: 1
+      required:
+      - completed_count
+      - completion_date
+      - document_type
+    CompletionReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        completed_count:
+          type: integer
+          minimum: 0
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompletionGroup'
+      required:
+      - completed_count
+      - from
+      - groups
+      - to
+    ConfirmCompleteRequest:
+      type: object
+      properties:
+        completeness_confirmed:
+          type: boolean
+        note:
+          type: string
+          default: ''
+      required:
+      - completeness_confirmed
+    DocumentRequestCreateRequest:
+      type: object
+      properties:
+        document_type:
+          type: integer
+        copies:
+          type: integer
+        purpose:
+          type: string
+          minLength: 1
+        files:
+          type: array
+          items:
+            type: string
+            format: binary
+          writeOnly: true
+        file_requirements:
+          type: array
+          items:
+            type: string
+          writeOnly: true
+      required:
+      - copies
+      - document_type
+      - purpose
+    DocumentRequestDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request_number:
+          type: string
+          readOnly: true
+        document_type:
+          allOf:
+          - $ref: '#/components/schemas/RequestDocumentType'
+          readOnly: true
+        copies:
+          type: integer
+          readOnly: true
+        purpose:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        release_instructions:
+          type: string
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestAttachment'
+          readOnly: true
+        release_record:
+          allOf:
+          - $ref: '#/components/schemas/StudentReleaseRecord'
+          readOnly: true
+          nullable: true
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestEvent'
+          readOnly: true
+      required:
+      - attachments
+      - copies
+      - document_type
+      - id
+      - purpose
+      - release_instructions
+      - release_record
+      - request_number
+      - status
+      - submitted_at
+      - timeline
+    DocumentRequestList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request_number:
+          type: string
+          readOnly: true
+        document_type:
+          allOf:
+          - $ref: '#/components/schemas/RequestDocumentType'
+          readOnly: true
+        copies:
+          type: integer
+          readOnly: true
+        purpose:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - copies
+      - document_type
+      - id
+      - purpose
+      - request_number
+      - status
+      - submitted_at
+    DocumentRequestStatusEnum:
+      enum:
+      - SUBMITTED
+      - UNDER_VERIFICATION
+      - FOR_PROCESSING
+      - READY_FOR_RELEASE
+      - RELEASED
+      - REJECTED
+      type: string
+      description: |-
+        * `SUBMITTED` - Submitted
+        * `UNDER_VERIFICATION` - Under Verification
+        * `FOR_PROCESSING` - For Processing
+        * `READY_FOR_RELEASE` - Ready for Release
+        * `RELEASED` - Released
+        * `REJECTED` - Rejected
+    DocumentRequirement:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        requires_upload:
+          type: boolean
+          readOnly: true
+        sort_order:
+          type: integer
+          readOnly: true
+      required:
+      - description
+      - id
+      - label
+      - requires_upload
+      - sort_order
+    DocumentType:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        guidelines:
+          type: string
+          readOnly: true
+        max_copies:
+          type: integer
+          readOnly: true
+        default_release_instructions:
+          type: string
+          readOnly: true
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentRequirement'
+          readOnly: true
+      required:
+      - code
+      - default_release_instructions
+      - description
+      - guidelines
+      - id
+      - max_copies
+      - name
+      - requirements
+    ErrorContent:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details: {}
+      required:
+      - code
+      - details
+      - message
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorContent'
+      required:
+      - error
+    EventTypeEnum:
+      enum:
+      - CREATED
+      - ASSIGNED
+      - STATUS_CHANGED
+      - RELEASE_RECORDED
+      type: string
+      description: |-
+        * `CREATED` - Created
+        * `ASSIGNED` - Assigned
+        * `STATUS_CHANGED` - Status Changed
+        * `RELEASE_RECORDED` - Release Recorded
+    GroupByEnum:
+      enum:
+      - day
+      - week
+      - month
+      type: string
+      description: |-
+        * `day` - day
+        * `week` - week
+        * `month` - month
+    KindEnum:
+      enum:
+      - STATUS_CHANGED
+      type: string
+      description: '* `STATUS_CHANGED` - Status changed'
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - username
+    LoginResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - access
+      - refresh
+      - role
+    LogoutRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    MarkReadyRequest:
+      type: object
+      properties:
+        release_instructions:
+          type: string
+          minLength: 1
+      required:
+      - release_instructions
+    Me:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Email address
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        student_profile:
+          allOf:
+          - $ref: '#/components/schemas/StudentProfile'
+          readOnly: true
+          nullable: true
+      required:
+      - email
+      - first_name
+      - id
+      - last_name
+      - role
+      - student_profile
+      - username
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request:
+          type: integer
+          readOnly: true
+          nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        body:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - body
+      - created_at
+      - id
+      - kind
+      - read_at
+      - request
+      - title
+    PaginatedDocumentRequestListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentRequestList'
+    PaginatedDocumentTypeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentType'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unread_count:
+          type: integer
+          example: 3
+    PaginatedStaffRequestListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffRequestList'
+    QueueReport:
+      type: object
+      properties:
+        total_count:
+          type: integer
+          minimum: 0
+        pending_count:
+          type: integer
+          minimum: 0
+        status_counts:
+          $ref: '#/components/schemas/StatusCounts'
+      required:
+      - pending_count
+      - status_counts
+      - total_count
+    ReleaseRecord:
+      type: object
+      properties:
+        released_at:
+          type: string
+          format: date-time
+          readOnly: true
+        recipient_name:
+          type: string
+          readOnly: true
+        delivery_method:
+          type: string
+          readOnly: true
+        released_by:
+          allOf:
+          - $ref: '#/components/schemas/Assignee'
+          readOnly: true
+      required:
+      - delivery_method
+      - recipient_name
+      - released_at
+      - released_by
+    ReleaseRequestRequest:
+      type: object
+      properties:
+        recipient_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        delivery_method:
+          type: string
+          minLength: 1
+          maxLength: 150
+      required:
+      - delivery_method
+      - recipient_name
+    ReportDocumentType:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+      required:
+      - code
+      - id
+      - name
+    RequestAttachment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        requirement:
+          type: integer
+          readOnly: true
+        original_name:
+          type: string
+          readOnly: true
+        content_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content_type
+      - id
+      - original_name
+      - requirement
+      - size
+      - uploaded_at
+    RequestDocumentType:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - id
+      - name
+    RequestEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event_type:
+          allOf:
+          - $ref: '#/components/schemas/EventTypeEnum'
+          readOnly: true
+        from_status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        to_status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        actor:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor
+      - created_at
+      - event_type
+      - from_status
+      - id
+      - note
+      - to_status
+    RoleEnum:
+      enum:
+      - STUDENT
+      - RECORDS
+      - ADMIN
+      type: string
+      description: |-
+        * `STUDENT` - Student
+        * `RECORDS` - Records personnel
+        * `ADMIN` - Administrator
+    StaffRequestDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request_number:
+          type: string
+          readOnly: true
+        student:
+          allOf:
+          - $ref: '#/components/schemas/StaffStudent'
+          readOnly: true
+        document_type:
+          allOf:
+          - $ref: '#/components/schemas/RequestDocumentType'
+          readOnly: true
+        copies:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/Assignee'
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        purpose:
+          type: string
+          readOnly: true
+        verification_started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        verification_completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ready_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        released_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        release_instructions:
+          type: string
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestAttachment'
+          readOnly: true
+        release_record:
+          allOf:
+          - $ref: '#/components/schemas/ReleaseRecord'
+          readOnly: true
+          nullable: true
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffRequestEvent'
+          readOnly: true
+      required:
+      - assigned_to
+      - attachments
+      - copies
+      - document_type
+      - id
+      - purpose
+      - ready_at
+      - release_instructions
+      - release_record
+      - released_at
+      - request_number
+      - status
+      - student
+      - submitted_at
+      - timeline
+      - verification_completed_at
+      - verification_started_at
+    StaffRequestEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event_type:
+          allOf:
+          - $ref: '#/components/schemas/EventTypeEnum'
+          readOnly: true
+        from_status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        to_status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        actor:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor
+      - created_at
+      - event_type
+      - from_status
+      - id
+      - note
+      - to_status
+    StaffRequestList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request_number:
+          type: string
+          readOnly: true
+        student:
+          allOf:
+          - $ref: '#/components/schemas/StaffStudent'
+          readOnly: true
+        document_type:
+          allOf:
+          - $ref: '#/components/schemas/RequestDocumentType'
+          readOnly: true
+        copies:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/Assignee'
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assigned_to
+      - copies
+      - document_type
+      - id
+      - request_number
+      - status
+      - student
+      - submitted_at
+    StaffStudent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        student_number:
+          type: string
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+      required:
+      - first_name
+      - id
+      - last_name
+      - student_number
+    StartVerificationRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
+    StatusCounts:
+      type: object
+      properties:
+        SUBMITTED:
+          type: integer
+          minimum: 0
+        UNDER_VERIFICATION:
+          type: integer
+          minimum: 0
+        FOR_PROCESSING:
+          type: integer
+          minimum: 0
+        READY_FOR_RELEASE:
+          type: integer
+          minimum: 0
+        RELEASED:
+          type: integer
+          minimum: 0
+        REJECTED:
+          type: integer
+          minimum: 0
+      required:
+      - FOR_PROCESSING
+      - READY_FOR_RELEASE
+      - REJECTED
+      - RELEASED
+      - SUBMITTED
+      - UNDER_VERIFICATION
+    StudentProfile:
+      type: object
+      properties:
+        student_number:
+          type: string
+          readOnly: true
+        program:
+          type: string
+          readOnly: true
+        year_level:
+          type: string
+          readOnly: true
+        contact_number:
+          type: string
+          readOnly: true
+      required:
+      - contact_number
+      - program
+      - student_number
+      - year_level
+    StudentReleaseRecord:
+      type: object
+      properties:
+        released_at:
+          type: string
+          format: date-time
+          readOnly: true
+        recipient_name:
+          type: string
+          readOnly: true
+        delivery_method:
+          type: string
+          readOnly: true
+        released_by:
+          type: string
+          readOnly: true
+      required:
+      - delivery_method
+      - recipient_name
+      - released_at
+      - released_by
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    TokenRefreshResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TurnaroundGroup:
+      type: object
+      properties:
+        document_type:
+          $ref: '#/components/schemas/ReportDocumentType'
+        request_count:
+          type: integer
+          minimum: 1
+        average_hours:
+          type: number
+          format: double
+          minimum: 0
+      required:
+      - average_hours
+      - document_type
+      - request_count
+    TurnaroundReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        unit:
+          $ref: '#/components/schemas/UnitEnum'
+        released_count:
+          type: integer
+          minimum: 0
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnaroundGroup'
+      required:
+      - from
+      - groups
+      - released_count
+      - to
+      - unit
+    UnitEnum:
+      enum:
+      - hours
+      type: string
+      description: '* `hours` - hours'
+    VolumeGroup:
+      type: object
+      properties:
+        period_start:
+          type: string
+          format: date
+        document_type:
+          $ref: '#/components/schemas/ReportDocumentType'
+        request_count:
+          type: integer
+          minimum: 1
+      required:
+      - document_type
+      - period_start
+      - request_count
+    VolumeReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        group_by:
+          $ref: '#/components/schemas/GroupByEnum'
+        total_count:
+          type: integer
+          minimum: 0
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/VolumeGroup'
+      required:
+      - from
+      - group_by
+      - groups
+      - to
+      - total_count
+    WorkflowResult:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        request_number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentRequestStatusEnum'
+          readOnly: true
+        assigned_to:
+          allOf:
+          - $ref: '#/components/schemas/Assignee'
+          readOnly: true
+          nullable: true
+        verification_started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        verification_completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        ready_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        released_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        release_instructions:
+          type: string
+          readOnly: true
+        release_record:
+          allOf:
+          - $ref: '#/components/schemas/ReleaseRecord'
+          readOnly: true
+          nullable: true
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffRequestEvent'
+          readOnly: true
+      required:
+      - assigned_to
+      - id
+      - ready_at
+      - release_instructions
+      - release_record
+      - released_at
+      - request_number
+      - status
+      - timeline
+      - verification_completed_at
+      - verification_started_at
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

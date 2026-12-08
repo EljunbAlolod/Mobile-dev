@@ -1,0 +1,7 @@
+{% extends 'webconsole/base.html' %}
+{% block title %}Action unavailable{% endblock %}
+{% block content %}
+<h1>Action unavailable</h1>
+<p class="alert alert-warning" role="alert">{{ message }}</p>
+<a href="{% url 'webconsole:queue' %}">Back to queue</a>
+{% endblock %}

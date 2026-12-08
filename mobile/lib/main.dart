@@ -1,137 +1,104 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-const apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8000/api/v1/',
-);
+import 'api.dart';
+import 'shell.dart';
+import 'ui.dart';
 
-void main() {
-  runApp(const ProviderScope(child: StudentDocumentsApp()));
-}
+void main() => runApp(const StudentDocumentsApp());
 
-class StudentDocumentsApp extends StatelessWidget {
-  const StudentDocumentsApp({super.key});
+class StudentDocumentsApp extends StatefulWidget {
+  const StudentDocumentsApp({super.key, this.client});
 
-  static final _router = GoRouter(
-    routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const ScaffoldStatusScreen(),
-      ),
-    ],
-  );
+  final ApiClient? client;
 
   @override
-  Widget build(BuildContext context) {
-    const navy = Color(0xFF16324F);
-    const gold = Color(0xFFF2B134);
+  State<StudentDocumentsApp> createState() => _StudentDocumentsAppState();
+}
 
-    return MaterialApp.router(
-      title: 'Student Documents',
-      debugShowCheckedModeBanner: false,
-      routerConfig: _router,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: navy,
-          primary: navy,
-          secondary: gold,
-          surface: const Color(0xFFF7F4ED),
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF7F4ED),
-        useMaterial3: true,
-      ),
-    );
+class _StudentDocumentsAppState extends State<StudentDocumentsApp> {
+  late final ApiClient api = widget.client ?? ApiClient();
+
+  @override
+  void initState() {
+    super.initState();
+    api.restore();
   }
-}
-
-class ScaffoldStatusScreen extends StatelessWidget {
-  const ScaffoldStatusScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+  void dispose() {
+    if (widget.client == null) api.dispose();
+    super.dispose();
+  }
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: 64,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: colors.secondary,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                    ),
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: api,
+    builder: (context, _) {
+      final session = api.session;
+      return MaterialApp(
+        key: ValueKey((api.generation, api.restoring)),
+        title: 'Student Documents',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF16324F)),
+          useMaterial3: true,
+        ),
+        home: api.restoring
+            ? const Scaffold(
+                body: Center(
+                  child: CircularProgressIndicator(
+                    semanticsLabel: 'Restoring session',
                   ),
-                  const SizedBox(height: 28),
-                  Text(
-                    'Student\nDocuments',
-                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w800,
-                      height: 0.95,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Request, track, and receive academic documents from one place.',
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
-                  ),
-                  const SizedBox(height: 40),
-                  Card(
-                    elevation: 0,
-                    color: Colors.white,
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.check_circle, color: colors.primary),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Application scaffold ready',
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          Text(
-                            'API endpoint',
-                            style: Theme.of(context).textTheme.labelLarge
-                                ?.copyWith(color: colors.onSurfaceVariant),
-                          ),
-                          const SizedBox(height: 4),
-                          SelectableText(
-                            apiBaseUrl,
-                            style: const TextStyle(fontFamily: 'monospace'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+              )
+            : session == null
+            ? LoginScreen(api: api)
+            : MobileShell(api: api, staff: session.role == 'RECORDS'),
+      );
+    },
+  );
+}
+
+class LoginScreen extends StatelessWidget {
+  const LoginScreen({super.key, required this.api});
+  final ApiClient api;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Student Documents')),
+    body: SafeArea(
+      child: Column(
+        children: [
+          if (api.loginNotice != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: FormMessage(api.loginNotice!),
+            ),
+          Expanded(
+            child: DataForm(
+              heading: 'Sign in with your school account',
+              label: 'Sign in',
+              fields: const [
+                FieldSpec(
+                  'username',
+                  'Username or student number',
+                  required: true,
+                ),
+                FieldSpec(
+                  'password',
+                  'Password',
+                  required: true,
+                  password: true,
+                ),
+              ],
+              submit: (data) => api.signIn(
+                data['username'] as String,
+                data['password'] as String,
               ),
             ),
           ),
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
