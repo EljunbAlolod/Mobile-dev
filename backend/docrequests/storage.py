@@ -33,8 +33,8 @@ class PrivateMediaStorage(Storage):
     def _open(self, name, mode="rb"):
         return self._backend.open(name, mode)
 
-    def save(self, name, content):
-        return self._backend.save(name, content)
+    def save(self, name, content, max_length=None):
+        return self._backend.save(name, content, max_length=max_length)
 
     def delete(self, name):
         return self._backend.delete(name)
