@@ -11,6 +11,12 @@
       {% include 'webconsole/form_fields.html' %}
       <button class="btn btn-primary" type="submit">Sign in</button>
     </form>
+    <hr>
+    <p class="mb-2">Adviser demo downloads:</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-success" href="{% url 'download-apk' %}">⬇ Download Android App (.apk)</a>
+      <a class="btn btn-outline-secondary" href="{% url 'download-guide' %}">⬇ Download Demo Guide (.docx)</a>
+    </div>
   </div>
 </section>
 {% endblock %}

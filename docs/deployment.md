@@ -219,3 +219,7 @@ Key platform differences from Render, already handled in code:
 6. Flutter production APK (only when explicitly requested): build with `--dart-define=API_BASE_URL=https://<project>.vercel.app/api/v1/` as in the Render section. No Flutter code change is needed.
 
 Hobby-plan note: quotas (300 s function duration, 2 GB memory, 100 GB transfer) are ample for adviser testing, but Hobby is intended for personal/non-commercial use; upgrade to Pro only if eligibility or team features require it — no paid resources are created by this runbook.
+
+#### Adviser download buttons (login page)
+
+The web console login page links to two public downloads streamed from the private R2 bucket: `GET /download/apk/` and `GET /download/guide/`, serving objects `releases/student-documents-0.1.0-vercel.apk` and `releases/student-documents-adviser-demo-guide.docx` in `student-documents-private`. To publish a new build: build the signed APK with the Vercel dart-define, verify it (signature, embedded URL, hash), upload it and the generated guide (`scripts/generate_adviser_guide.py` → `docs/student-documents-adviser-demo-guide.docx`) to those exact R2 keys with a bucket-scoped token from a local terminal (values never committed), then verify both links on the deployed login page. The APK itself is not committed to Git; it also lives in the local build output and the OneDrive release backup.
