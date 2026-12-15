@@ -59,3 +59,16 @@ The release APK passed `apksigner verify` with APK Signature Scheme v2 and one R
 | Reports | PostgreSQL-backed report queries for December 9 (Manila) returned one Certificate of Enrollment submission, one completion, and a mean turnaround of 0.51 hours. |
 
 This new request completed the mandatory cross-system rehearsal. For the live presentation, process a fresh request using the [finals demo guide](../demo-guide.md) and show the report totals in the browser.
+
+## Vercel production verification — December 16, 2026
+
+| Check | Observed result |
+|---|---|
+| Deployment | `https://mobile-dev-iota.vercel.app` — Vercel Python function (region `sin1`, framework preset via `backend/manage.py`, `config.vercel` WSGI settings), Neon PostgreSQL 18 `mobiledev` branch in `ap-southeast-1` via pooled endpoint, private Cloudflare R2 bucket `student-documents-private` for attachments. Source revision `bac64ac8077c615c4bdc6a4b16f691cca85968d7`. |
+| Live API submission | `demo.student` submitted a Certificate of Enrollment request with a 702-byte demo PDF through `/api/v1/`; created `DR-2026-000015` (SUBMITTED, attachment 14). The downloaded bytes matched the source SHA-256 `4350F2AC1D5CA40AA31C51BD046D736F8636A45217420FD43FBC0BFA4BF810C9`. |
+| Web workflow | `demo.admin` assigned `demo.records` in the web console; the Records account verified completeness, marked ready, and recorded release (`Demo Student`, `In person - demo`). |
+| Final student/API result | `DR-2026-000015` showed **RELEASED** with release record, six timeline events (Created → Assigned → Under Verification → For Processing → Ready for Release → Released), and five inbox notifications (Asia/Manila timestamps). |
+| Persistence | After a Vercel redeploy of the same commit, `/health/` returned ok (database ok), the request remained Released with six events, the attachment still downloaded hash-identical from R2, and Neon counts were unchanged (4 requests, 4 attachments). |
+| Defect found and fixed | First upload attempt returned 500: the delegating `PrivateMediaStorage.save()` did not accept/forward `max_length` (reproduced locally). Fixed in `bac64ac` with a regression test (`docrequests.test_storage`); full backend suite then passed (134 tests). |
+
+Notes: the database was restored from the verified local `pg_dump` before deployment (snapshot branch retained); migration `0007` (attachment size constraint 4 MiB) was applied to Neon. Fresh demo accounts (`demo.admin`, `demo.records`, `demo.student`) share a temporary demo password — rotate or disable them after the presentation. A Flutter APK configured for the Vercel URL has not been built yet; the USB and ngrok APK evidence above remains the device-side record.
