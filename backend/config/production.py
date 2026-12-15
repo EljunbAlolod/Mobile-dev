@@ -37,5 +37,9 @@ if env_bool("DJANGO_USE_HTTPS"):  # noqa: F405
     SESSION_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 3600
+    # W005/W021 do not apply to a shared *.onrender.com hostname: forcing
+    # HTTPS for all subdomains and browser preload are operator commitments
+    # for a dedicated domain, not a hosted subdomain service.
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
     if env_bool("DJANGO_TRUST_HTTPS_PROXY"):  # noqa: F405
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

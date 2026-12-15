@@ -31,7 +31,12 @@ key.properties
 .DS_Store
 Thumbs.db
 
+# Neon CLI project link (created by neon auth/link in this directory)
+.neon
+
 # Local test artifacts
 docs/test-results/*
 !docs/test-results/.gitkeep
 !docs/test-results/*.md
+.env.local
+node_modules/

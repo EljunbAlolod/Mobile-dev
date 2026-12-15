@@ -35,6 +35,6 @@
 
 ## Demonstration operator
 
-The retained release APK uses the verified USB-tether endpoint. Connect and authorize the phone, enable USB tethering, and run `scripts/usb-demo.ps1 -Action Start` from PowerShell before signing in. Use `-Action Status` to confirm the tether, Waitress, firewall, and HTTP checks. Run `-Action Stop` immediately after the demonstration to stop the server and remove the restricted firewall rule.
+For the finals demonstration, use the signed ngrok APK and the [capstone demo guide](demo-guide.md) for web links, demo usernames, and the live workflow. The previously verified USB-tether APK remains available as a fallback; see [USB-tether setup](deployment.md#verified-usb-tether-demonstration).
 
 The local database contains fake acceptance users and requests `DR-2026-000012` and `DR-2026-000013`. Retain them as engineering evidence, but do not reuse demonstration credentials or data for real student operations. Official catalog requirements must be supplied and approved by the Records Office before operational adoption.

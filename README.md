@@ -6,7 +6,7 @@ The approved product requirements are in [the PRD](PRD%20Student%20Document%20Re
 
 See the [documentation index](docs/README.md) for the SRS, architecture, user manual, API reference, and deployment guide.
 
-The verified capstone demonstration uses the signed Android release, PostgreSQL, Waitress, and a restricted USB-tether connection. Retained acceptance records contain fake data only.
+Start with the [capstone finals demo guide](docs/demo-guide.md) for the signed Android release over ngrok, the local Records console, and the live transaction. The verified USB-tether setup is a fallback. Retained acceptance records contain fake data only.
 
 ## Repository layout
 

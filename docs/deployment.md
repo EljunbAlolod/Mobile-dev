@@ -25,6 +25,32 @@ $env:DJANGO_SETTINGS_MODULE = "config.production"
 
 Allow TCP port 8000 through the local firewall only for the intended network. Confirm the phone opens `http://SERVER-IP:8000/api/docs/`, and confirm `/console/` and `/admin/` from the demonstration laptop. Private attachment storage must not be exposed as a public directory.
 
+## Mobile API over ngrok
+
+Use this setup for fake demonstration data. Get the account's stable HTTPS domain from the [ngrok Domains dashboard](https://dashboard.ngrok.com/domains). Install the [Windows ngrok agent](https://ngrok.com/download/windows) and configure its authtoken locally using the [ngrok dashboard instructions](https://dashboard.ngrok.com/get-started/your-authtoken). Codex MCP login is separate from agent authentication.
+
+Run the following in PowerShell from `backend/`, replacing `YOUR-DOMAIN` with the exact hostname (no scheme or path):
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = 'config.ngrok'
+$env:DJANGO_ALLOWED_HOSTS = '127.0.0.1,YOUR-DOMAIN'
+$env:DJANGO_USE_HTTPS = 'true'
+& "..\.venv\Scripts\waitress-serve.exe" --listen=127.0.0.1:8000 --url-scheme=https --max-request-body-size=28311552 config.wsgi:application
+```
+
+In a second PowerShell window at the repository root, check the upstream before starting the tunnel:
+
+```powershell
+curl.exe --max-time 10 --include http://127.0.0.1:8000/api/v1/me/
+ngrok http http://127.0.0.1:8000 --url=https://YOUR-DOMAIN --inspect=false --traffic-policy-file ".\scripts\ngrok-api-policy.yml"
+```
+
+The local probe should return Django's JSON `401` because no credentials were supplied. Check `https://YOUR-DOMAIN/api/v1/me/` with the same `curl.exe` flags and expect the same response. Check `/admin/`, `/console/`, and `/api/docs/` on that domain and expect `404`. The ngrok policy requires HTTPS, blocks non-API paths, and limits authentication requests per client IP. The upstream is bound to loopback and has only API routes; no inbound firewall rule is needed.
+
+To use the Records console on the laptop, start a separate Waitress process in `backend/` with `DJANGO_SETTINGS_MODULE=config.production`, `DJANGO_ALLOWED_HOSTS=127.0.0.1`, `DJANGO_USE_HTTPS=false`, `DJANGO_CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8001`, and `--listen=127.0.0.1:8001 --max-request-body-size=28311552`. Open `http://127.0.0.1:8001/console/`. Do not connect that listener to ngrok.
+
+Build the mobile app with `--dart-define=API_BASE_URL=https://YOUR-DOMAIN/api/v1/` and the release signing inputs below. Preserve the verified USB APK before building to the same output directory. To take the API offline, press **Ctrl+C** in the ngrok window, then stop the Waitress process or processes. The laptop and both the tunnel and API processes must remain running for the mobile app to connect.
+
 ## Release APK
 
 Set these environment variables from the designated release keystore stored outside the repository:
@@ -72,3 +98,100 @@ The script compares SHA-256 digests after copying. It intentionally does not sto
 ## Data and service backups
 
 Back up PostgreSQL with an authenticated `pg_dump` process and back up `PRIVATE_MEDIA_ROOT` in the same recovery window. Database and private-file backups form one logical snapshot: restoring only one side can leave attachment metadata without files or files without matching records. Store backups outside the repository, restrict access, test restoration in an isolated environment, and never use real student data in development or demonstration backups.
+
+## Render + Neon deployment (adviser access)
+
+Target architecture: one paid Render web service in Singapore runs the full Django application (Gunicorn → `config.wsgi`, WhiteNoise static files, `/console/`, `/admin/`, and `/api/v1/`) with PostgreSQL on Neon (pooled endpoint, SSL) and private uploads on a Render persistent disk mounted at `/var/data`. The Blueprint is [`render.yaml`](../render.yaml) at the repository root with `rootDir: backend`. Do in this order: **Neon → backup/restore → approved Git push → Render Blueprint → seed files → reset passwords → verify.** Never paste real secrets into Git, chat, screenshots, or this repository.
+
+### 1. Create the Neon database
+
+1. In the Neon console, create a project in the **Singapore (ap-southeast-1)** region — closest to both Render Singapore and the adviser — with the latest PostgreSQL version offered. The local schema uses only standard objects plus the default `plpgsql` extension.
+2. Before importing anything, create a branch/restore point if the dashboard offers one; it is the rollback point for the import.
+3. Open the project's **pooled** connection string and split it into parts for later: host (contains `-pooler`), port `5432`, database name, username (Neon usernames may include an `@endpoint` suffix — copy exactly), and password. Store them in a password manager.
+
+### 2. Back up the local database and private files
+
+Run from the repository root in PowerShell. Backups stay **outside** the repository and contain password hashes — restrict access and delete them after verification is complete and approved.
+
+```powershell
+$PgBin = "C:\Program Files\PostgreSQL\18\bin"
+$BackupDir = "$env:USERPROFILE\student-documents\backups\neon-migration"
+New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
+$env:PGPASSWORD = "<local DB password from backend\.env>"
+& "$PgBin\pg_dump.exe" -h localhost -p 5432 -U student_documents -d student_documents -Fc -f "$BackupDir\student_documents.dump"
+& "$PgBin\pg_restore.exe" -l "$BackupDir\student_documents.dump" | Select-Object -First 5
+Get-FileHash "$BackupDir\student_documents.dump" -Algorithm SHA256
+Copy-Item -Recurse -Force "$env:USERPROFILE\student-documents\private-media" "$BackupDir\private-media"  # adjust if PRIVATE_MEDIA_ROOT in backend\.env differs
+Remove-Item Env:PGPASSWORD
+```
+
+Record the current local counts for later comparison (`accounts_user`, `catalog_documenttype`, `docrequests_documentrequest`, `docrequests_requestattachment`).
+
+### 3. Restore into Neon
+
+```powershell
+$PgBin = "C:\Program Files\PostgreSQL\18\bin"
+$env:PGPASSWORD = "<Neon password>"
+& "$PgBin\pg_restore.exe" --clean --if-exists --no-owner --no-privileges `
+  -h "<Neon pooled host>" -p 5432 -U "<Neon username>" -d "<Neon database>" `
+  "$env:USERPROFILE\student-documents\backups\neon-migration\student_documents.dump"
+Remove-Item Env:PGPASSWORD
+```
+
+Verify with `psql.exe` against Neon (same host/user/database): row counts for `accounts_user`, `catalog_documenttype`, `docrequests_documentrequest`, `docrequests_requestattachment`, and `docrequests_releaserecord` must match the local counts from step 2. If the restore reports PostgreSQL-version errors, stop, keep the pre-import Neon branch for rollback, and use the fallback: deploy once against the empty Neon database so migrations create the schema, then `pg_restore --data-only --no-owner --no-privileges` into it — only with explicit approval.
+
+### 4. Push and create the Render service
+
+1. Commit the deployment preparation (including earlier uncommitted work, if approved) and push `main`. Render deploys only what is on GitHub.
+2. In the Render Dashboard choose **New → Blueprint**, select this repository and branch `main`. Render reads `render.yaml`, prompts for every `sync: false` variable, and shows the service plan (**0.5c-512mb**, Singapore), the 1-instance limit required by the persistent disk, and disk pricing — confirm the cost before applying.
+3. Fill the prompted variables exactly:
+
+   | Variable | Value |
+   |---|---|
+   | `DJANGO_SECRET_KEY` | Fresh secret, at least 50 characters. Generate locally with `& ".venv\Scripts\python.exe" -c "import secrets; print(secrets.token_urlsafe(64))"` and paste only into Render. Do not reuse the local `.env` secret. |
+   | `DJANGO_ALLOWED_HOSTS` | The exact `*.onrender.com` hostname shown for the new service |
+   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<that hostname>` |
+   | `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | The Neon pooled-connection parts from step 1 |
+
+   All other variables (production settings, HTTPS/proxy flags, `DB_SSLMODE=require`, `PRIVATE_MEDIA_ROOT=/var/data/private-media`, Python 3.14.10) are preset in `render.yaml`.
+4. Apply the Blueprint. The first deploy installs requirements, runs `collectstatic`, runs migrations as the pre-deploy command, then starts Gunicorn. A `RuntimeError` naming a missing variable in the logs means step 3 is incomplete — fix the dashboard value and redeploy.
+
+### 5. Seed the private attachment files onto the disk
+
+Database restore does not move files. List the stored relative paths locally (`SELECT file FROM docrequests_requestattachment ORDER BY id;` → `request-attachments/<request-id>/<uuid>.<ext>`), then copy each file from the local `PRIVATE_MEDIA_ROOT` to the same relative path under `/var/data/private-media` on the service using the SSH/SCP access details shown for the paid service in the Render Dashboard (create the target folders first in the Render Shell). Verify in the Render Shell with `ls -l` and by downloading an attachment from a migrated request in the web console. If SSH copy is unavailable, create a fresh production transaction through the app instead and record the historical files as not seeded; do not claim file migration is complete until a migrated attachment downloads successfully.
+
+### 6. Reset production passwords and create the adviser account
+
+In the Render Shell (`/opt/render/project/src/backend`):
+
+```sh
+python manage.py showmigrations   # every migration must show [X]
+python manage.py changepassword admin.demo
+python manage.py changepassword records.demo
+python manage.py changepassword 2026-DEMO-001
+python manage.py createsuperuser  # adviser account, e.g. adviser.demo; role is auto-assigned ADMIN
+```
+
+Passwords are typed only into that shell. Do not run the test suite against the production database credentials.
+
+### 7. Verify before announcing the URLs
+
+- `GET https://<service domain>/health/` returns `{"status": "ok", "database": "ok"}`.
+- Web console login/dashboard/queue/reports and Django admin load; static CSS loads (WhiteNoise).
+- Adviser (ADMIN) can open admin and assign; Records sees only assigned requests (check an unassigned/foreign request is denied).
+- API: `GET /api/v1/me/` returns JSON `401` unauthenticated and succeeds with a student token; submit one fake request with an attachment from Flutter or `curl`, then download it.
+- CSRF: login and workflow POST forms succeed over HTTPS.
+- Persistence: redeploy from the Dashboard and confirm Neon records and a disk attachment still load.
+- Logs show no repeated errors; `git ls-files` confirms `.env` files are untracked.
+
+Rollback: use **Deploys → Rollback** in Render for code, and the pre-import Neon branch/restore point for data. The local database and local ngrok/USB demo setup are untouched by this deployment.
+
+### Flutter production build (only when explicitly requested)
+
+No Flutter code change is needed. Build with the Render API as a dart-define, preserving the existing signed outputs, then verify and install-test the APK:
+
+```powershell
+flutter build apk --release --dart-define=API_BASE_URL=https://<service domain>/api/v1/
+```
+
+If a custom domain is later added to the Render service, update `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` in the Render Dashboard to include it and redeploy.
