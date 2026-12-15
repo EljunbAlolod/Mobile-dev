@@ -9,7 +9,7 @@ from rest_framework.test import APITestCase
 from accounts.models import StudentProfile, User
 from catalog.models import DocumentRequirement, DocumentType
 
-from .constants import MAX_ATTACHMENT_SIZE
+from .constants import MAX_ATTACHMENT_SIZE, MAX_TOTAL_ATTACHMENT_SIZE
 from .models import (
     DocumentRequest,
     RequestAttachment,
@@ -256,6 +256,23 @@ class AttachmentSubmissionTests(PrivateStorageMixin, APITestCase):
         self.assertEqual(DocumentRequest.objects.count(), 2)
         self.assertEqual(RequestAttachment.objects.count(), 6)
         self.assertEqual(RequestCounter.objects.get().last_number, 2)
+
+    def test_cumulative_size_limit_is_enforced_atomically(self):
+        # Each file is under the per-file cap, but together they exceed the
+        # cumulative cap that keeps requests under Vercel's 4.5 MB body limit.
+        half = MAX_TOTAL_ATTACHMENT_SIZE // 2 + 1
+        response = self.submit(
+            [
+                upload("first.pdf", pdf_content(half)),
+                upload("second.pdf", pdf_content(half)),
+            ],
+            [str(self.required.pk)] * 2,
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("files", response.data["error"]["details"])
+        self.assertFalse(DocumentRequest.objects.exists())
+        self.assertFalse(RequestAttachment.objects.exists())
+        self.assertFalse(RequestCounter.objects.exists())
 
 
 class AttachmentDownloadTests(PrivateStorageMixin, APITestCase):

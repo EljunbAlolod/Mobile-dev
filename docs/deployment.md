@@ -195,3 +195,27 @@ flutter build apk --release --dart-define=API_BASE_URL=https://<service domain>/
 ```
 
 If a custom domain is later added to the Render service, update `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS` in the Render Dashboard to include it and redeploy.
+
+## Vercel deployment (alternative to Render)
+
+Vercel's native Django support detects `backend/manage.py`, reads `DJANGO_SETTINGS_MODULE`, resolves the WSGI entrypoint, runs `collectstatic` automatically, and serves static files from its CDN. The committed configuration is `backend/vercel.json` plus `backend/config/vercel.py` (production settings with WSGI forced and S3-compatible private storage). `render.yaml` is preserved untouched as the Render rollback path; the ngrok local demo is unrelated and unchanged.
+
+Key platform differences from Render, already handled in code:
+
+- **Filesystem:** Vercel functions are read-only except ephemeral `/tmp`, so private attachments use a private **Cloudflare R2** bucket through `docrequests.storage.PrivateMediaStorage` when `PRIVATE_STORAGE_BACKEND=s3`. Database file keys (`request-attachments/<request-id>/<uuid>.<ext>`) are unchanged; downloads remain behind the existing authorized views. Local and Render deployments keep the filesystem backend by default.
+- **Upload size:** Vercel Functions reject request bodies over 4.5 MB. Attachment validation therefore caps each file and the cumulative multipart total at 4 MiB (`docrequests.constants.MAX_ATTACHMENT_SIZE` / `MAX_TOTAL_ATTACHMENT_SIZE`, enforced in the upload handler and services, with migration `0007` for the size constraint).
+- **Database:** use the Neon **pooled** endpoint through the discrete `DB_*` variables and set `DB_CONN_MAX_AGE=0` (serverless-friendly; the default remains `60` elsewhere). The restored `mobiledev` database is shared — do not re-restore or reset it for Vercel.
+- **Migrations:** Vercel does not run migrations. Apply them manually against Neon only with approval, e.g. locally with production env vars pointing at Neon (`DJANGO_SETTINGS_MODULE=config.vercel` plus the pooled `DB_*` values in that shell only).
+- **Deployments:** production-only is intentional. Set env vars in **Production** scope only and disable preview deployments in the Vercel project settings; preview hostnames cannot be wildcarded in `DJANGO_ALLOWED_HOSTS`/`DJANGO_CSRF_TRUSTED_ORIGINS` under the production checks.
+
+### Vercel operator steps (approval-gated, in order)
+
+1. Create a **private** Cloudflare R2 bucket and an API token scoped to that bucket (Object Read & Write). Never commit these values.
+2. Copy existing private files into the bucket preserving keys, from the verified local backup `private-media` folder (3 files), e.g. with `rclone copy`/`aws s3 cp --recursive` against the R2 S3 endpoint — approval first; local originals are kept.
+3. In Vercel, import this repo with **Root Directory `backend`** and set Production env vars: `DJANGO_SETTINGS_MODULE=config.vercel`, a fresh `DJANGO_SECRET_KEY`, exact production `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS=https://<project>.vercel.app`, `DJANGO_USE_HTTPS=true`, `DJANGO_TRUST_HTTPS_PROXY=true`, pooled Neon `DB_HOST/DB_NAME/DB_USER/DB_PASSWORD` with `DB_PORT=5432`, `DB_SSLMODE=require`, `DB_CONN_MAX_AGE=0`, and `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL=https://<cloudflare-account>.r2.cloudflarestorage.com`, `AWS_S3_REGION_NAME=auto`. `PRIVATE_MEDIA_ROOT` defaults to `/tmp/...` in `config.vercel` and needs no value.
+   - `DATABASE_URL` is not required by this app on Vercel (discrete `DB_*` vars by design); if present in the environment it is ignored.
+4. Deploy production. Vercel runs `collectstatic` at build; there is no Gunicorn, disk, or pre-deploy migrate step.
+5. Verify: `GET /health/` returns ok; console/admin login over HTTPS; API JWT login; submit one fake request with an attachment (total under 4 MiB) and download it; redeploy and confirm Neon records and the R2 attachment persist.
+6. Flutter production APK (only when explicitly requested): build with `--dart-define=API_BASE_URL=https://<project>.vercel.app/api/v1/` as in the Render section. No Flutter code change is needed.
+
+Hobby-plan note: quotas (300 s function duration, 2 GB memory, 100 GB transfer) are ample for adviser testing, but Hobby is intended for personal/non-commercial use; upgrade to Pro only if eligibility or team features require it — no paid resources are created by this runbook.

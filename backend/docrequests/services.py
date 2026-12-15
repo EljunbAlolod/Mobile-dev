@@ -17,6 +17,7 @@ from .constants import (
     ALLOWED_ATTACHMENT_TYPES,
     MAX_ATTACHMENTS,
     MAX_ATTACHMENT_SIZE,
+    MAX_TOTAL_ATTACHMENT_SIZE,
 )
 from .exceptions import InvalidTransitionError
 from .models import (
@@ -53,6 +54,7 @@ def _validate_attachment_files(files):
         raise ValidationError({"files": f"A request may contain at most {MAX_ATTACHMENTS} files."})
 
     validated_files = []
+    total_size = 0
     for position, uploaded_file in enumerate(files, start=1):
         original_name = os.path.basename(uploaded_file.name.replace("\\", "/"))
         extension = Path(original_name).suffix.lower()
@@ -67,7 +69,12 @@ def _validate_attachment_files(files):
             )
         if uploaded_file.size < 1 or uploaded_file.size > MAX_ATTACHMENT_SIZE:
             raise ValidationError(
-                {"files": f"File {position} must be no larger than 5 MB."}
+                {"files": f"File {position} must be no larger than {MAX_ATTACHMENT_SIZE // (1024 * 1024)} MB."}
+            )
+        total_size += uploaded_file.size
+        if total_size > MAX_TOTAL_ATTACHMENT_SIZE:
+            raise ValidationError(
+                {"files": f"Files must total no more than {MAX_TOTAL_ATTACHMENT_SIZE // (1024 * 1024)} MB."}
             )
 
         content = uploaded_file.read()

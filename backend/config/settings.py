@@ -82,7 +82,7 @@ DATABASES = {
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
         "HOST": os.getenv("DB_HOST", "localhost"),
         "PORT": os.getenv("DB_PORT", "5432"),
-        "CONN_MAX_AGE": 60,
+        "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "60")),
         "OPTIONS": {"connect_timeout": int(os.getenv("DB_CONNECT_TIMEOUT", "5"))},
         "TEST": {
             "NAME": os.getenv("TEST_DB_NAME", "test_student_documents"),
@@ -111,6 +111,10 @@ MEDIA_URL = "/media/"
 PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", "private_media"))
 if not PRIVATE_MEDIA_ROOT.is_absolute():
     PRIVATE_MEDIA_ROOT = BASE_DIR / PRIVATE_MEDIA_ROOT
+
+# "filesystem" locally/on Render; "s3" (Cloudflare R2) on Vercel. See
+# docrequests.storage.PrivateMediaStorage and config.vercel.
+PRIVATE_STORAGE_BACKEND = os.getenv("PRIVATE_STORAGE_BACKEND", "filesystem").lower()
 
 FILE_UPLOAD_HANDLERS = [
     "docrequests.upload_handlers.AttachmentLimitUploadHandler",
